@@ -92,6 +92,10 @@ bdk_add_core_library(bdk_core_wasm
     "${CMAKE_CURRENT_SOURCE_DIR}/big_int_boost.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/memory_cleanse_wasm.cpp"
   COMPILE_DEFINITIONS BOOST_HAS_PTHREADS DISABLE_LOGGING)
+# Script-number exceptions must reach the interpreter's own handlers before
+# crossing the binding. Optimize the WASM core for size to retain the bundle
+# budget with native exception handling. The curve targets keep their settings.
+target_compile_options(bdk_core_wasm PRIVATE -Os -fwasm-exceptions)
 
 # Keep CSHA256::Write out of line. Since bitcoin-sv 1.2.3 it calls the block
 # transform through the sha256_dispatch::stream function pointer, which makes it
@@ -238,7 +242,7 @@ function(add_bdk_wasm_target target_name output_name environment export_es6 suff
     "${BDK_BSV_ROOT_DIR}/src/secp256k1/include"
   )
   target_compile_features(${target_name} PRIVATE cxx_std_20)
-  target_compile_options(${target_name} PRIVATE -O3 -fexceptions)
+  target_compile_options(${target_name} PRIVATE -O3 -fwasm-exceptions)
   set(exported_functions
     "'_malloc','_free','_bdk_prepare_verification','_bdk_prepare_signing','_bdk_verify_script','_bdk_verify_script_batch','_bdk_verify_spend','_bdk_verify_spend_batch','_bdk_sign_digest','_bdk_verify_digest','_bdk_verify_digest_batch','_bdk_public_key_from_private','_bdk_multiply_public_key','_bdk_tweak_public_key_add','_bdk_tweak_private_key_add'"
   )
@@ -249,7 +253,7 @@ function(add_bdk_wasm_target target_name output_name environment export_es6 suff
   endif()
   target_link_options(${target_name} PRIVATE
     -O3
-    -fexceptions
+    -fwasm-exceptions
     "SHELL:--post-js ${CMAKE_CURRENT_SOURCE_DIR}/txvalidator_wasm.js"
     "SHELL:-s EXPORTED_FUNCTIONS=[${exported_functions}]"
     "SHELL:-s MODULARIZE=1"
@@ -257,7 +261,6 @@ function(add_bdk_wasm_target target_name output_name environment export_es6 suff
     "SHELL:-s EXPORT_NAME=createBdkModule"
     "SHELL:-s ENVIRONMENT=${environment}"
     "SHELL:-s ALLOW_MEMORY_GROWTH=1"
-    "SHELL:-s DISABLE_EXCEPTION_CATCHING=0"
     "SHELL:-s MALLOC=emmalloc"
     "SHELL:-s ASSERTIONS=0"
     "SHELL:-s FILESYSTEM=0"
@@ -307,7 +310,7 @@ function(add_bdk_wasm_target target_name output_name environment export_es6 suff
     DEPENDS ${target_name} "${_raw}"
     COMMAND "${BDK_WASM_OPT}" "${_raw}"
       -O4 --converge
-      --enable-bulk-memory --enable-bulk-memory-opt
+      --enable-bulk-memory --enable-bulk-memory-opt --enable-exception-handling
       --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals
       -o "${_canon}.opt"
     COMMAND "${CMAKE_COMMAND}" -E rename "${_canon}.opt" "${_canon}"
