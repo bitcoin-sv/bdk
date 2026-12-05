@@ -163,6 +163,24 @@ export async function runBdkTestSuite ({
     console.log(`ok - ${label} ${vector.name}: domain=${bulk.domain} code=${bulk.code}`)
   }
 
+  const valid = results[0]
+  const verifyLegacySpend = lockingScript => bdk.VerifySpendArray(
+    valid.transaction,
+    valid.spend.inputIndex,
+    lockingScript,
+    valid.spend.sourceSatoshis,
+    valid.vector.utxoHeights[0],
+    valid.vector.blockHeight,
+    true,
+    true,
+    0,
+    0
+  )
+  // A five-byte operand fails legacy arithmetic's four-byte number limit.
+  const wideOperand = Uint8Array.of(0x51, 0x05, 1, 0, 0, 0, 0, 0x93)
+  assertResult(verifyLegacySpend(wideOperand), { domain: 1, code: 14 }, 'script-number overflow')
+  assertResult(verifyLegacySpend(Uint8Array.of(0x51)), { domain: 0, code: 0 }, 'subsequent Spend')
+
   const packedTransactions = concatenate(results.map(result => result.ef))
   const packedHeights = concatenate(
     results.map(result => Int32Array.from(result.vector.utxoHeights)),

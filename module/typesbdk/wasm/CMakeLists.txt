@@ -92,6 +92,10 @@ bdk_add_core_library(bdk_core_wasm
     "${CMAKE_CURRENT_SOURCE_DIR}/big_int_boost.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/memory_cleanse_wasm.cpp"
   COMPILE_DEFINITIONS BOOST_HAS_PTHREADS DISABLE_LOGGING)
+# Use the binding's exception mode in the interpreter too so Script errors
+# reach the interpreter's handlers. Optimize this core for size to preserve
+# the bundle budget. The curve targets keep their settings.
+target_compile_options(bdk_core_wasm PRIVATE -Oz -fexceptions)
 
 # Keep CSHA256::Write out of line. Since bitcoin-sv 1.2.3 it calls the block
 # transform through the sha256_dispatch::stream function pointer, which makes it
