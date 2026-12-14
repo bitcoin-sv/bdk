@@ -140,8 +140,14 @@ BOOST_AUTO_TEST_CASE(find_cgroup_dir_reads_the_proc_files,
          tl::unexpected{MalformedFile}},
         {{{"proc/self/cgroup", "0::/ctr\n"}, {"proc/self/mountinfo", std::nullopt}},
          tl::unexpected{SyscallFailed}},
-        // The cgroup file is read, and parsed, before mountinfo.
+        // Both files are read, the cgroup file first, before either is parsed,
+        // and then the cgroup file is parsed first. So a missing cgroup file
+        // wins over a mountinfo that does not read, a mountinfo that does not
+        // read wins over a cgroup file that does not parse, and that wins over
+        // a mountinfo that does not parse.
         {{{"proc/self/mountinfo", std::nullopt}}, tl::unexpected{NoCgroup}},
+        {{{"proc/self/cgroup", "0::/ctr"}, {"proc/self/mountinfo", std::nullopt}},
+         tl::unexpected{SyscallFailed}},
         {{{"proc/self/cgroup", "0::/ctr"}, {"proc/self/mountinfo", "garbage\n"}},
          tl::unexpected{IncompleteLine}},
     };
@@ -460,14 +466,15 @@ BOOST_AUTO_TEST_CASE(parse_cpu_cgroup)
         {"0123:cpuacct:/a\n", tl::unexpected{NoCgroup}},
         {"", tl::unexpected{NoCgroup}},
         // Malformed: a line without two colons, a blank line, a path not
-        // starting with '/'. Each rejects the file even when a valid line
-        // follows.
+        // starting with '/' on any hierarchy. Each rejects the file even when a
+        // valid line follows.
         {"not a cgroup line\n", tl::unexpected{MalformedFile}},
         {"/a/b\n0::/\n", tl::unexpected{MalformedFile}},
         {"0:cpu\n0::/\n", tl::unexpected{MalformedFile}},
         {"\n0::/\n", tl::unexpected{MalformedFile}},
         {"0::relative\n", tl::unexpected{MalformedFile}},
         {"0::relative\n0::/\n", tl::unexpected{MalformedFile}},
+        {"10:cpuacct:rel\n0::/\n", tl::unexpected{MalformedFile}},
         // A last line without its newline is incomplete, whatever it holds,
         // unless the v1 cpu hierarchy comes first.
         {"0::/", tl::unexpected{IncompleteLine}},
