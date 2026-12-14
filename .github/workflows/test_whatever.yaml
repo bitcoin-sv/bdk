@@ -3,6 +3,9 @@ name: Test workflow
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-bdk:
     strategy:
@@ -16,10 +19,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Go 1.26.0
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version: '1.26.0'
           check-latest: false
