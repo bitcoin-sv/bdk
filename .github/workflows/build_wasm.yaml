@@ -44,6 +44,9 @@ on:
         description: 'true when the freshly built artifacts differ from the committed ones'
         value: ${{ jobs.wasm.outputs.modified }}
 
+permissions:
+  contents: read
+
 env:
   DEFAULT_BITCOIN_SV_COMMIT: 6504a3aff65ba97c0f6c80962b033e35ecbfed4b
 
@@ -54,7 +57,7 @@ jobs:
     outputs:
       modified: ${{ steps.wasm_change.outputs.modified }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Define dependant bitcoin-sv commit
         id: define-bitcoin-sv-commit
@@ -183,7 +186,7 @@ jobs:
         ## the commit job's `name:` download is either present or a real failure.
       - name: Upload the refreshed committed artifacts
         if: steps.wasm_change.outputs.modified == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bdk-wasm-artifacts
           path: |
@@ -205,7 +208,7 @@ jobs:
         ## would publish output that does not match what this run built. The dist
         ## directory always reflects the current build regardless of the pin.
       - name: Upload validated module
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bdk-wasm
           path: |

@@ -32,6 +32,9 @@ on:
         default: 'true'
         type: boolean
 
+permissions:
+  contents: read
+
 env:
   DEFAULT_BITCOIN_SV_COMMIT: 6504a3aff65ba97c0f6c80962b033e35ecbfed4b
 
@@ -58,17 +61,17 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Python 3
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
       - name: Set up Go 1.26.0
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version: '1.26.0'
           check-latest: false
@@ -90,7 +93,6 @@ jobs:
         shell: bash
         run: |
           echo "Checking out bitcoin-sv at commit ${{ steps.define-bitcoin-sv-commit.outputs.bsvcommit }} ..."
-          #git clone https://x-access-token:${{ secrets.BITCOIN_SV_PAT }}@github.com/teranode-group/bitcoin-sv-staging.git bitcoin-sv
           git clone https://github.com/bitcoin-sv/bitcoin-sv.git bitcoin-sv
           cd bitcoin-sv && git checkout ${{ steps.define-bitcoin-sv-commit.outputs.bsvcommit }} && git log -3 && pwd && cd ..
           echo "Successfully checked out bitcoin-sv commit ${{ steps.define-bitcoin-sv-commit.outputs.bsvcommit }} to bitcoin-sv"
@@ -183,7 +185,7 @@ jobs:
 
       - name: Upload gobdk change status for this leg
         if: runner.os != 'Windows' && github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gobdk-status-${{ env.OS_ARCH }}
           path: gobdk-status-${{ env.OS_ARCH }}.txt
@@ -193,7 +195,7 @@ jobs:
 
       - name: Upload GoBDK static libraries to artifact UNIX
         if: runner.os != 'Windows' && github.event_name == 'workflow_dispatch' && steps.gobdk_change.outputs.modified == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: libGoBDK_${{ env.OS_ARCH }}.a
           path: ./module/gobdk/bdkcgo/libGoBDK_${{ env.OS_ARCH }}.a
@@ -241,17 +243,14 @@ jobs:
       fail-fast: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
-    ## Read-only token, set on this job only: commit-built-artifacts needs write
-    permissions:
-      contents: read
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Python 3
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -310,16 +309,14 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: macos-15
     timeout-minutes: 45
-    permissions:
-      contents: read
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Python 3
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -378,7 +375,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install clang-format ${{ env.LLVM_VERSION }}
         run: |
@@ -412,7 +409,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -485,6 +482,9 @@ jobs:
   commit-built-artifacts:
     runs-on: ubuntu-latest
     needs: [build-bdk, build-wasm, clang-tidy]
+    ## The only job in this workflow that writes: it pushes the artifact commits
+    permissions:
+      contents: write
     # Default success() semantics: ANY red leg blocks ALL commits, including the
     # un-ticked artifact and the clang-tidy gate. Dispatch-only, and at least one
     # box must be ticked.
@@ -496,7 +496,7 @@ jobs:
           ) }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -521,7 +521,7 @@ jobs:
         ## bdk-core.* file names as `bdk-wasm-artifacts`.
       - name: Download the gobdk status markers
         if: github.event.inputs.commit-gobdk-archives == 'true' && steps.markers.outputs.gobdk_marker != 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: gobdk-status-*
           path: ./tmp_status
@@ -557,7 +557,7 @@ jobs:
 
       - name: Download the changed gobdk static libraries
         if: github.event.inputs.commit-gobdk-archives == 'true' && steps.markers.outputs.gobdk_marker != 'true' && steps.gobdk_expect.outputs.any == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: libGoBDK_*
           path: ./tmp_artifact_gobdk
@@ -584,7 +584,7 @@ jobs:
         ## otherwise 404. `name:` unpacks flat, hence no merge-multiple here.
       - name: Download the refreshed wasm artifacts
         if: github.event.inputs.commit-wasm-artifacts == 'true' && needs.build-wasm.outputs.modified == 'true' && steps.markers.outputs.wasm_marker != 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: bdk-wasm-artifacts
           path: ./tmp_artifact_wasm

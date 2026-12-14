@@ -3,6 +3,9 @@ name: Manual Build Dependencies
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-upload-dependencies:
     strategy:
@@ -13,6 +16,9 @@ jobs:
           - os: macos-15
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    ## gh release upload to the depcy release
+    permissions:
+      contents: write
 
     env:
       BOOST_VERSION : 1.85.0
@@ -20,10 +26,10 @@ jobs:
 
     steps:
     - name: Check out repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Set up Python 3
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v7
       with:
         python-version: '3.x'
 
@@ -85,6 +91,9 @@ jobs:
     # Platform-independent Boost header package for the standalone wasm build:
     # one ubuntu job is enough. NO OpenSSL here — the wasm verifier never links it.
     runs-on: ubuntu-22.04
+    ## gh release upload to the depcy release
+    permissions:
+      contents: write
 
     env:
       BOOST_VERSION : 1.85.0
@@ -97,7 +106,7 @@ jobs:
 
     steps:
     - name: Check out repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Set Environment Variables
       run: |

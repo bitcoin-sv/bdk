@@ -16,7 +16,7 @@ on:
     - cron: '17 2 * * 1'
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   DEFAULT_BITCOIN_SV_COMMIT: 6504a3aff65ba97c0f6c80962b033e35ecbfed4b
@@ -31,7 +31,7 @@ jobs:
       source-hash: ${{ steps.hash.outputs.source_hash }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -133,12 +133,12 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Python 3
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -208,7 +208,7 @@ jobs:
 
       - name: Upload rustbdk static library artifact
         if: runner.os != 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: libbdkffi_${{ env.OS_ARCH }}.a
           path: ./module/rustbdk/bdk-sys/lib/libbdkffi_${{ env.OS_ARCH }}.a
@@ -217,13 +217,16 @@ jobs:
 
   publish-rustbdk-archives:
     runs-on: ubuntu-latest
+    ## gh release create/upload for the rustbdk-prebuilt release
+    permissions:
+      contents: write
     needs:
       - detect-rustbdk-archive-inputs
       - build-rustbdk-archives
     if: ${{ success() && needs.detect-rustbdk-archive-inputs.outputs.changed == 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.publish-built-archives == 'true') }}
     steps:
       - name: Download all rustbdk static library artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: ./tmp_artifact
 

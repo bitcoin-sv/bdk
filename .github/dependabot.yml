@@ -1,0 +1,54 @@
+## Weekly, one grouped pull request per ecosystem, at most two open per ecosystem.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directories:
+      - /module/gobdk
+      - /test/golang
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "[deps]"
+    ignore:
+      ## test/golang consumes gobdk through a local replace
+      - dependency-name: github.com/bitcoin-sv/bdk/*
+    groups:
+      gomod:
+        patterns: ["*"]
+
+  ## test/rust is a standalone workspace whose only dependency is rust-bdk by
+  ## path, and its Cargo.lock is not tracked, so there is nothing to update there
+  - package-ecosystem: cargo
+    directory: /module/rustbdk
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "[deps]"
+    groups:
+      cargo:
+        patterns: ["*"]
+
+  ## The only npm manifest with dependencies; no lockfile is tracked
+  - package-ecosystem: npm
+    directory: /module/typesbdk/examples/frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "[deps]"
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "[deps]"
+    groups:
+      github-actions:
+        patterns: ["*"]
